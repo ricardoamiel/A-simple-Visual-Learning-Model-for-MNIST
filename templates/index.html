@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Visual Learning Models — ANN Inspector</title>
+  <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════════════════════════
+     TOP HEADER BAR
+════════════════════════════════════════════════════════════════════════════ -->
+<header class="app-header">
+  <div class="header-brand">
+    <span class="brand-icon">⬡</span>
+    <div>
+      <h1>Visual Learning Models</h1>
+      <p class="subtitle">DS5343 · UTEC · ANN Representation Inspector</p>
+    </div>
+  </div>
+  <div class="header-meta">
+    <span id="global-accuracy" class="metric-chip">Accuracy: —</span>
+    <span id="global-silhouette" class="metric-chip">Silhouette: —</span>
+    <span id="global-cohesion" class="metric-chip">Cohesion: —</span>
+  </div>
+</header>
+
+<!-- ═══════════════════════════════════════════════════════════════════════════
+     MAIN THREE-COLUMN LAYOUT
+════════════════════════════════════════════════════════════════════════════ -->
+<main class="app-body">
+
+  <!-- ── LEFT PANEL: Controls + Network Architecture ── -->
+  <aside class="panel panel-left">
+
+    <!-- Section: Epoch Controls (T1) -->
+    <section class="panel-section">
+      <h2 class="section-title">
+        <span class="task-badge t1">T1</span> Epoch Evolution
+      </h2>
+
+      <!-- Epoch Selector -->
+      <div class="control-group">
+        <label class="control-label">Epoch</label>
+        <div class="epoch-btns" id="epoch-btns">
+          <button class="epoch-btn active" data-epoch="epoch_0">0</button>
+          <button class="epoch-btn" data-epoch="epoch_10">10</button>
+          <button class="epoch-btn" data-epoch="epoch_50">50</button>
+          <button class="epoch-btn" data-epoch="epoch_100">100</button>
+        </div>
+      </div>
+
+      <!-- Playback Controls -->
+      <div class="control-group">
+        <label class="control-label">Playback</label>
+        <div class="playback-btns">
+          <button id="btn-play"  class="pb-btn" title="Play animation">▶ Play</button>
+          <button id="btn-pause" class="pb-btn" title="Pause" disabled>⏸ Pause</button>
+          <button id="btn-step"  class="pb-btn" title="Step forward">⏭ Step</button>
+        </div>
+      </div>
+
+      <!-- Progress indicator -->
+      <div class="epoch-progress">
+        <div class="epoch-track">
+          <div class="epoch-fill" id="epoch-fill"></div>
+        </div>
+        <span class="epoch-label" id="epoch-label">Epoch 0</span>
+      </div>
+    </section>
+
+    <!-- Section: Network Architecture (T2) -->
+    <section class="panel-section">
+      <h2 class="section-title">
+        <span class="task-badge t2">T2</span> Layer Architecture
+      </h2>
+      <p class="section-hint">Click a layer to explore its representation</p>
+      <!-- D3 renders the node-link diagram here -->
+      <div id="network-diagram"></div>
+    </section>
+
+    <!-- Section: Filters / Toggles -->
+    <section class="panel-section">
+      <h2 class="section-title">🔍 Visual Filters</h2>
+
+      <div class="toggle-row">
+        <label class="toggle-label">Show Misclassified</label>
+        <label class="switch">
+          <input type="checkbox" id="toggle-misclass" />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="toggle-row">
+        <label class="toggle-label">Epoch Trails</label>
+        <label class="switch">
+          <input type="checkbox" id="toggle-trails" />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="toggle-row">
+        <label class="toggle-label">Sticky KNN Links</label>
+        <label class="switch">
+          <input type="checkbox" id="toggle-knn" />
+          <span class="slider"></span>
+        </label>
+      </div>
+    </section>
+
+    <!-- Section: Legend + Class Filter -->
+    <section class="panel-section">
+      <h2 class="section-title">🎨 Class Legend</h2>
+      <p class="section-hint">Click to isolate a class</p>
+      <div id="legend-container"></div>
+    </section>
+
+  </aside>
+
+  <!-- ── CENTER PANEL: Main Scatterplot Canvas ── -->
+  <section class="panel panel-center">
+    <div class="canvas-header">
+      <div class="canvas-title-row">
+        <h2 id="canvas-title">t-SNE Projection · Epoch 0 · Layer 1</h2>
+        <div class="canvas-actions">
+          <button id="btn-reset-zoom" class="action-btn" title="Reset zoom">⊙ Reset</button>
+        </div>
+      </div>
+      <p class="canvas-desc">
+        Each point = one MNIST digit sample · Color = true class label · Hover for k-NN links &amp; details ·
+        <strong>Mantra:</strong> overview → zoom/filter → details on demand
+      </p>
+    </div>
+
+    <!-- The main D3 scatterplot SVG is injected here -->
+    <div id="scatter-container">
+      <div class="loading-overlay" id="loading-overlay">
+        <div class="spinner"></div>
+        <p>Loading t-SNE projections from ML pipeline…</p>
+      </div>
+    </div>
+
+    <!-- Mini epoch-comparison row (small multiples) -->
+    <div class="small-multiples-bar">
+      <h3 class="sm-title">Epoch Overview (Small Multiples)</h3>
+      <div id="small-multiples-row"></div>
+    </div>
+  </section>
+
+  <!-- ── RIGHT PANEL: Details on Demand ── -->
+  <aside class="panel panel-right">
+    <h2 class="section-title">🔬 Inspection Panel</h2>
+
+    <!-- Empty state -->
+    <div id="details-empty" class="details-empty">
+      <div class="empty-icon">↗</div>
+      <p>Hover over any point to inspect it</p>
+    </div>
+
+    <!-- Details content (hidden until hover) -->
+    <div id="details-content" class="details-content hidden">
+
+      <!-- Sample identity -->
+      <div class="detail-card" id="detail-identity">
+        <h3 class="card-title">Sample Identity</h3>
+        <div class="kv-grid">
+          <span class="kv-key">Sample #</span><span class="kv-val" id="d-id">—</span>
+          <span class="kv-key">True Label</span><span class="kv-val" id="d-true">—</span>
+          <span class="kv-key">Predicted</span><span class="kv-val" id="d-pred">—</span>
+          <span class="kv-key">Status</span><span class="kv-val" id="d-status">—</span>
+        </div>
+      </div>
+
+      <!-- Local metrics -->
+      <div class="detail-card" id="detail-metrics">
+        <h3 class="card-title">Local Interpretability</h3>
+        <div class="metric-bars">
+          <div class="mbar-row">
+            <span class="mbar-label">Silhouette</span>
+            <div class="mbar-track">
+              <div class="mbar-fill sil-fill" id="sil-fill"></div>
+            </div>
+            <span class="mbar-val" id="sil-val">—</span>
+          </div>
+          <div class="mbar-row">
+            <span class="mbar-label">kNN Purity</span>
+            <div class="mbar-track">
+              <div class="mbar-fill knn-fill" id="knn-fill"></div>
+            </div>
+            <span class="mbar-val" id="knn-val">—</span>
+          </div>
+        </div>
+        <p class="metric-hint">Silhouette: how well this point fits its cluster (−1 to 1). kNN Purity: % of 5 nearest neighbours with same label.</p>
+      </div>
+
+      <!-- Image preview -->
+      <div class="detail-card" id="detail-image">
+        <h3 class="card-title">Observation Preview (8×8)</h3>
+        <div id="pixel-grid-container">
+          <!-- D3 renders the 8×8 heatmap here -->
+          <svg id="pixel-grid"></svg>
+        </div>
+        <p class="metric-hint">Simulated MNIST-like pixel intensity map</p>
+      </div>
+
+      <!-- Projection coordinates -->
+      <div class="detail-card" id="detail-coords">
+        <h3 class="card-title">t-SNE Coordinates</h3>
+        <div class="kv-grid">
+          <span class="kv-key">X</span><span class="kv-val" id="d-x">—</span>
+          <span class="kv-key">Y</span><span class="kv-val" id="d-y">—</span>
+        </div>
+      </div>
+
+      <!-- All-epoch prediction timeline -->
+      <div class="detail-card" id="detail-timeline">
+        <h3 class="card-title">Prediction Timeline</h3>
+        <div id="pred-timeline"></div>
+      </div>
+
+    </div>
+  </aside>
+
+</main>
+
+<!-- ═══════════════════════════════════════════════════════════════════════════
+     TOOLTIP (appended to body, positioned by D3)
+════════════════════════════════════════════════════════════════════════════ -->
+<div id="tooltip" class="tooltip hidden"></div>
+
+<!-- ── Scripts ── -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script src="/static/js/main.js"></script>
+
+</body>
+</html>
