@@ -4,6 +4,19 @@ Interactive dashboard that visualises how a Multi-Layer Perceptron learns to sep
 
 ---
 
+### Layer Snapshots
+
+| Image | Preview |
+|---|---|
+| `0_epoch_layer1_1.png` | ![Epoch 0, Layer 1 - View 1](imgs/0_epoch_layer1_1.png) |
+| `0_epoch_layer1_2.png` | ![Epoch 0, Layer 1 - View 2](imgs/0_epoch_layer1_2.png) |
+| `0_epoch_layer2.png` | ![Epoch 0, Layer 2](imgs/0_epoch_layer2.png) |
+| `0_epoch_layer3.png` | ![Epoch 0, Layer 3](imgs/0_epoch_layer3.png) |
+| `10_epoch_layer3.png` | ![Epoch 10, Layer 3](imgs/10_epoch_layer3.png) |
+| `50_epoch_layer3.png` | ![Epoch 50, Layer 3](imgs/50_epoch_layer3.png) |
+| `100_epoch_layer3.png` | ![Epoch 100, Layer 3](imgs/100_epoch_layer3.png) |
+| `10_epoch_misclasified.png` | ![Epoch 10 Misclassified](imgs/10_epoch_misclasified.png) |
+
 ## Quick Start
 
 ```bash
@@ -86,8 +99,6 @@ A vertical node-link SVG diagram (`Input → L1 → L2 → L3`) with clickable h
 - **Layer 3** (32-d) — sharpest separation; deepest abstract features produce the clearest class boundaries
 
 This matches the finding in Rauber et al. (2017) that deeper MLP layers progressively disentangle class representations.
-
----
 
 ## References
 
